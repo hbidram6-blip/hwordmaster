@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+    <title>استاد کلمات - بازی کلمات فارسی با جایزه سکه</title>
+    <!-- Tapsell Plus SDK -->
+    <script src="https://cdn.tapsell.ir/tapsell-plus-sdk.js"></script>
+    <!-- Tapsell SDK معمولی (fallback) -->
+    <script src="https://cdn.tapsell.ir/tapsell-sdk.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: system-ui, 'Segoe UI', 'Tahoma', sans-serif;
+            background: radial-gradient(ellipse at center, #0b1120 0%, #030614 100%);
+            color: #e2e8f0;
+        }
+        :root {
+            --accent: #f59e0b;
+            --accent2: #fbbf24;
+            --panel: #1e293bcc;
+            --wheel: 260px;
+            --node: 58px;
+            --cell: 44px;
+            --cellf: 18px;
+        }
+        @media (max-width: 370px) {
+            :root {
+                --wheel: 210px;
+                --node: 48px;
+                --cell: 36px;
+                --cellf: 14px;
+            }
+        }
+        @media (min-width: 371px) and (max-width: 420px) {
+            :root {
+                --wheel: 240px;
+                --node: 54px;
+                --cell: 40px;
+                --cellf: 16px;
+            }
+        }
+        .screen {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow-y: auto;
+            padding: 20px 16px;
+            z-index: 1;
+        }
+        #toast-container {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            pointer-events: none;
+        }
+        .toast {
+            background: var(--panel);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            color: var(--accent2);
+            padding: 10px 24px;
+            border-radius: 30px;
+            font-size: 14px;
+            border: 1px solid #f59e0b44;
+            white-space: nowrap;
+            animation: tIn .3s ease, tOut .3s ease 1.2s forwards;
+        }
+        @keyframes tIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes tOut { to { opacity: 0; transform: translateY(-10px); } }
+        #start-screen { justify-content: center; gap: 12px; }
+        .logo-section { text-align: center; margin-bottom: 8px; }
+        .logo-icon { font-size: 60px; margin-bottom: 4px; }
+        .logo-title {
+            font-size: clamp(32px, 8vw, 46px);
+            font-weight: 900;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: tGlow 2s ease-in-out infinite alternate;
+        }
+        @keyframes tGlow { from { filter: drop-shadow(0 0 8px rgba(245,158,11,.3)); } to { filter: drop-shadow(0 0 18px rgba(245,158,11,.6)); } }
+        .logo-subtitle { color: #94a3b8; font-size: 14px; margin-top: 4px; }
+        .stats-bar {
+            display: flex;
+            gap: 28px;
+            background: var(--panel);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            padding: 12px 28px;
+            border-radius: 20px;
+            border: 1px solid #ffffff10;
+        }
+        .stat-item { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+        .stat-icon { font-size: 22px; }
+        .stat-label { font-size: 11px; color: #94a3b8; }
+        .stat-value { font-size: 20px; font-weight: 700; color: var(--accent2); }
+        .ad-panel {
+            background: var(--panel);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 16px;
+            border: 1px solid #ffffff10;
+            width: min(100%, 380px);
+            text-align: center;
+        }
+        .ad-title { font-size: 15px; margin-bottom: 12px; color: var(--accent2); }
+        .ad-buttons { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+        .ad-btn {
+            background: linear-gradient(135deg, #1e293b, #334155);
+            color: var(--accent2);
+            border: 1px solid var(--accent);
+            padding: 8px 14px;
+            border-radius: 14px;
+            font-size: 13px;
+            font-family: inherit;
+            cursor: pointer;
+            transition: all .15s;
+        }
+        .ad-btn:active { transform: translateY(2px); filter: brightness(.8); }
+        .start-buttons { display: flex; flex-direction: column; gap: 10px; width: min(100%, 300px); margin-top: 8px; }
+        .btn-start {
+            background: linear-gradient(135deg, var(--accent), #d97706);
+            color: #1e293b;
+            border: none;
+            padding: 16px;
+            border-radius: 20px;
+            font-size: 20px;
+            font-weight: 700;
+            font-family: inherit;
+            cursor: pointer;
+            animation: pulse 2s ease-in-out infinite;
+            transition: transform .15s;
+        }
+        .btn-start:active { transform: translateY(3px) scale(.97); }
+        @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+        .btn-secondary, .btn-exit, .btn-danger, .btn-confirm, .btn-next {
+            background: var(--panel);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            color: #e2e8f0;
+            border: 1px solid #ffffff18;
+            padding: 14px;
+            border-radius: 16px;
+            font-size: 16px;
+            font-family: inherit;
+            cursor: pointer;
+            transition: all .15s;
+        }
+        .btn-secondary:active, .btn-exit:active, .btn-danger:active, .btn-confirm:active, .btn-next:active {
+            transform: translateY(2px);
+        }
+        .btn-exit { color: #ef4444; border-color: #ef444444; }
+        .footer { color: #475569; font-size: 12px; margin-top: auto; padding-top: 16px; }
+        #game-screen { padding: 0; display: none; flex-direction: column; height: 100%; height: 100dvh; }
+        .game-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 16px;
+            background: var(--panel);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-bottom: 1px solid #ffffff10;
+            min-height: 52px;
+            flex-shrink: 0;
+        }
+        .header-btn { background: none; border: none; font-size: 24px; cursor: pointer; padding: 6px; border-radius: 12px; transition: all .15s; }
+        .header-btn:active { transform: translateY(2px); filter: brightness(.7); }
+        .header-level { font-size: 17px; font-weight: 700; color: var(--accent2); }
+        .header-coins { display: flex; align-items: center; gap: 6px; font-size: 17px; font-weight: 700; color: var(--accent2); }
+        .coin-icon { font-size: 20px; }
+        .game-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            padding: 12px 10px;
+            overflow: hidden;
+        }
+        .word-grid { display: flex; flex-direction: column; align-items: center; gap: 8px; max-width: 100%; overflow-x: auto; padding-bottom: 5px; }
+        .word-row { display: flex; gap: 5px; justify-content: center; flex-wrap: wrap; }
+        .word-cell {
+            width: var(--cell);
+            height: var(--cell);
+            border: 2px solid #f59e0b33;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: var(--cellf);
+            font-weight: 700;
+            transition: all .3s ease;
+            direction: rtl;
+        }
+        .word-cell.found { background: #fff; color: #1e293b; border-color: var(--accent); animation: cellPop .35s ease; }
+        .word-cell.revealed { background: rgba(245,158,11,.2); color: var(--accent2); border-color: var(--accent); }
+        @keyframes cellPop { 0% { transform: scale(.5); opacity: 0; } 60% { transform: scale(1.12); } 100% { transform: scale(1); opacity: 1; } }
+        .preview-area { min-height: 36px; font-size: 28px; font-weight: 800; color: var(--accent2); text-align: center; letter-spacing: 4px; direction: rtl; }
+        .preview-area.shake { animation: shake .3s ease; }
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+        .wheel-wrapper { display: flex; justify-content: center; align-items: center; }
+        .wheel-container { width: var(--wheel); height: var(--wheel); position: relative; }
+        #wheel-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 10; pointer-events: none; }
+        .letter-node {
+            position: absolute;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            background: linear-gradient(145deg, #334155, #1e293b);
+            border: 2px solid #475569;
+            color: #e2e8f0;
+            font-weight: 700;
+            box-shadow: 0 4px 12px rgba(0,0,0,.4);
+            transition: transform .15s, background .15s, box-shadow .15s, border-color .15s;
+            z-index: 5;
+        }
+        .letter-node.selected {
+            background: linear-gradient(145deg, var(--accent), #d97706);
+            border-color: var(--accent2);
+            color: #1e293b;
+            transform: scale(1.12);
+            box-shadow: 0 0 18px rgba(245,158,11,.5);
+        }
+        .game-actions { display: flex; gap: 14px; justify-content: center; }
+        .action-btn {
+            background: var(--panel);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid #ffffff18;
+            padding: 10px 20px;
+            border-radius: 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2px;
+            cursor: pointer;
+            font-family: inherit;
+            transition: all .15s;
+            min-width: 90px;
+        }
+        .action-btn:active { transform: translateY(2px); }
+        .action-icon { font-size: 22px; }
+        .action-label { font-size: 12px; color: #94a3b8; }
+        .action-cost { font-size: 11px; color: var(--accent); }
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,.7);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 20px;
+        }
+        .modal-content {
+            background: linear-gradient(145deg, #1e293b, #0f172a);
+            border: 1px solid #ffffff18;
+            border-radius: 28px;
+            padding: 32px 24px;
+            text-align: center;
+            max-width: 340px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 14px;
+        }
+        .win-icon { font-size: 60px; }
+        .win-title { font-size: 28px; font-weight: 800; color: var(--accent2); }
+        .win-text { font-size: 15px; color: #94a3b8; }
+        .win-bonus { font-size: 18px; font-weight: 700; color: #22c55e; }
+        .btn-next {
+            background: linear-gradient(135deg, var(--accent), #d97706);
+            color: #1e293b;
+            border: none;
+            padding: 14px 40px;
+            border-radius: 16px;
+            font-size: 18px;
+            font-weight: 700;
+            font-family: inherit;
+            cursor: pointer;
+            width: 100%;
+        }
+        .btn-next:active { transform: translateY(2px); }
+        .modal-title { font-size: 22px; font-weight: 700; color: var(--accent2); }
+        .setting-item { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 8px 0; }
+        .setting-label { font-size: 15px; }
+        .toggle-switch { position: relative; width: 50px; height: 28px; cursor: pointer; }
+        .toggle-switch input { display: none; }
+        .toggle-slider { position: absolute; inset: 0; background: #475569; border-radius: 28px; transition: .3s; }
+        .toggle-slider::before {
+            content: '';
+            position: absolute;
+            width: 22px;
+            height: 22px;
+            background: #fff;
+            border-radius: 50%;
+            top: 3px;
+            right: 3px;
+            transition: .3s;
+        }
+        .toggle-switch input:checked + .toggle-slider { background: var(--accent); }
+        .toggle-switch input:checked + .toggle-slider::before { transform: translateX(-22px); }
+        .btn-danger {
+            background: linear-gradient(135deg, #7f1d1d, #991b1b);
+            color: #fca5a5;
+            border: 1px solid #ef444444;
+            width: 100%;
+            margin-top: 8px;
+        }
+        .btn-confirm {
+            background: linear-gradient(135deg, var(--accent), #d97706);
+            color: #1e293b;
+            border: none;
+            width: 100%;
+            font-weight: 700;
+        }
+        .coin-bump { animation: coinB .3s ease; }
+        @keyframes coinB { 0% { transform: scale(1); } 50% { transform: scale(1.3); } 100% { transform: scale(1); } }
+    </style>
+</head>
+<body>
+<div id="toast-container"></div>
+
+<div id="start-screen" class="screen">
+    <div class="logo-section">
+        <div class="logo-icon">📖</div>
+        <h1 class="logo-title">استاد کلمات</h1>
+        <p class="logo-subtitle">بازی ساخت کلمات فارسی | سخت‌تر از همیشه</p>
+    </div>
+    <div class="stats-bar">
+        <div class="stat-item"><span class="stat-icon">🏆</span><span class="stat-label">مرحله</span><span class="stat-value" id="start-level">1</span></div>
+        <div class="stat-item"><span class="stat-icon">🪙</span><span class="stat-label">سکه</span><span class="stat-value" id="start-coins">50</span></div>
+    </div>
+    <div class="ad-panel">
+        <h3 class="ad-title">🎁 تماشای تبلیغ و دریافت سکه</h3>
+        <div class="ad-buttons" id="ad-buttons"></div>
+    </div>
+    <div class="start-buttons">
+        <button class="btn-start" onclick="game.startGame()">🎮 شروع بازی</button>
+        <button class="btn-secondary" onclick="game.showSettings()">⚙️ تنظیمات</button>
+        <button class="btn-exit" onclick="game.exitGame()">🚪 خروج</button>
+    </div>
+    <div class="footer">طراح: HosseinBidram | پیشرفت شما ذخیره می‌شود</div>
+</div>
+
+<div id="game-screen" class="screen">
+    <div class="game-header">
+        <button class="header-btn" onclick="game.goHome()">🏠</button>
+        <div class="header-level" id="game-level">مرحله ۱</div>
+        <div class="header-coins"><span class="coin-icon">🪙</span><span id="game-coins">50</span></div>
+    </div>
+    <div class="game-content">
+        <div class="word-grid" id="word-grid"></div>
+        <div class="preview-area" id="preview-area"></div>
+        <div class="wheel-wrapper">
+            <div class="wheel-container" id="wheel-container">
+                <canvas id="wheel-canvas"></canvas>
+            </div>
+        </div>
+        <div class="game-actions">
+            <button class="action-btn" id="btn-hint" onclick="game.useHint()"><span class="action-icon">💡</span><span class="action-label">راهنما</span><span class="action-cost">30 🪙</span></button>
+            <button class="action-btn" id="btn-shuffle" onclick="game.shuffleLetters()"><span class="action-icon">🔄</span><span class="action-label">جابجایی</span></button>
+        </div>
+    </div>
+</div>
+
+<div id="win-modal" class="modal-overlay">
+    <div class="modal-content">
+        <div class="win-icon">🎉</div>
+        <h2 class="win-title">آفرین!</h2>
+        <p class="win-text">مرحله با موفقیت تکمیل شد</p>
+        <p class="win-bonus">+۲۰ سکه جایزه 🪙</p>
+        <button class="btn-next" onclick="game.nextLevel()">مرحله بعد ➡️</button>
+    </div>
+</div>
+
+<div id="settings-modal" class="modal-overlay">
+    <div class="modal-content">
+        <h2 class="modal-title">⚙️ تنظیمات</h2>
+        <div class="setting-item">
+            <label class="setting-label">ذخیره‌سازی خودکار</label>
+            <label class="toggle-switch"><input type="checkbox" id="toggle-save" checked><span class="toggle-slider"></span></label>
+        </div>
+        <button class="btn-danger" onclick="game.resetData()">🗑️ پاکسازی کامل داده‌ها</button>
+        <button class="btn-confirm" onclick="game.hideSettings()">تایید و بازگشت</button>
+    </div>
+</div>
+
+<script>
+    // ⚠️ کلیدهای تپسل خود را اینجا جایگزین کنید
+    const TAPSELL_APP_KEY = "ttmnmgghcgrkbakahqcqffnjjhfrldfptqdcbhsgfiprsqsooagpdqrobjbgieftrpqmci";      // از پنل تپسل دریافت کنید
+    const TAPSELL_ZONE_ID = "6a189b08cad09d22e0c9914f";      // Zone ID مخصوص تبلیغات پاداش‌ده
+
+    // بررسی SDK تپسل
+    let tapsellReady = false;
+    if (typeof TapsellPlus !== 'undefined') {
+        TapsellPlus.initialize(TAPSELL_APP_KEY);
+        tapsellReady = true;
+        console.log("Tapsell Plus ready");
+    } else if (typeof Tapsell !== 'undefined') {
+        Tapsell.initialize(TAPSELL_APP_KEY);
+        tapsellReady = true;
+        console.log("Tapsell standard ready");
+    } else {
+        console.warn("Tapsell SDK not loaded - ads will be simulated");
+    }
+
+    // ========== لیست کلمات (بیش از ۱۰۰۰ کلمه) ==========
+    const RAW_WORDS_STR = 'سگ، سنگ، زن، گز، زنگ، آش، آتش، کاخ، خاک، هوا، آهو، پتو، توپ، ری، شر، ریش، شیر، فک، شک، کش، کف، کفش، کشف، رخ، سر، رس، خر، سرخ، خرس، بد، آب، باد، ادب، ابد، دکل، کلید، دیس، سفید، حفظ، حفاظ، حافظ، پری، پیر، پنیر، شنا، آشنا، میل، لیمو، یاس، سایه، سیاه، باز، بازی، زیبا، آدم، دما، دام، مداد، بنا، تاب، نبات، رنج، برج، برنج، مشک، شکم، تشک، تمشک، رمز، رزم، مرز، ترمز، ریل، یار، ریال، کلم، ملک، ملکه، کلمه، پاک، پتک، پاکت، هنر، رهن، قرن، نهر، نقره، شال، بال، بلا، بالش، آهک، کوه، کاه، کاوه، کاهو، میخ، خیر، مریخ، خمیر، تاس، مات، ستم، ماست، تماس، سوپ، سوت، پوست، آهن، نگاه، گناه، آهنگ، رود، دور، گود، گرد، گور، گردو، شتر، ترش، رشت، تار، سال، سیل، گیلاس، شاه، شانه، شاهین، وان، نفس، فانوس، زین، بیل، لیز، زنبیل، دست، دشت، شکست، دستکش، دین، دنیا، امید، دامن، میدان، بام، ماه، بیمه، ماهی، بامیه، گلاب، گلابی، سیم، اسم، نسیم، سینما، سیمان، ساز، گاز، ارز، راز، گرز، گراز، زاگرس، سنت، سیب، بیست، تنیس، بستنی، گلو، هلو، لوله، گلوله، ریز، شیار، شیراز، هوش، کشو، شکوه، هواکش، کلسیم، آبان، انبر، انار، باران، انبار، راه، ابر، بره، ابرو، بهار، روباه، کار، ترک، کتان، کنار، کارت، تانک، تانکر، بوس، سکو، اسب، سبک، باک، واکس، کاسب، کابوس، آلو، لبو، ویلا، لوبیا، لیف، تیر، فیل، رتیل، لیتر، فیلتر، آجر، باج، جواب، جارو، جوراب، اسکی، ساکت، تاکسی، اسکیت، تره، هرات، تنها، تهران، ترانه، آخر، خطا، خار، خطر، خاطره، آسیا، آسیب، آسیاب، تیز، زیپ، پیاز، پیتزا، شور، خوش، رخش، گوش، خرگوش، وانیل، لیوان، سرب، برس، سبز، بارز، سراب، سرباز، بازرس، خبر، خزر، خبره، برزخ، خربزه، سرو، عکس، کور، عروس، عروسک، ترب، تبر، ربات، تایر، باتری، کال، لواش، لواشک، پسر، سپر، سیر، ساری، اسیر، پاریس، سطل، طلا، سالن، سلطان، آزار، ابزار، بازار، خیار، خراب، بخار، بخاری، آشوب، شهاب، باهوش، بدن، بند، نبرد، برده، رنده، نرده، بندر، برنده، خنگ، رنگ، چرخ، چنگ، خرچنگ، جان، جاری، نجار، ناجی، ارنج، انجیر، نوش، بانو، انبه، شنبه، نوشابه، پلو، پول، لپه، پله، لانه، نهال، پونه، پناه، هالو، پهلو، پهلوان، آوار، خاور، یاور، رویا، خاویار، برگ، ریگ، گاری، بزرگ، بازیگر، شورا، روکش، شکار، کشور، گوارش، کاوشگر، آرنج، جنین، نارنج، نارنجی، داس، دنج، جسم، جسد، سمج، جام، سجاد، جامد، سنجد، مسجد، دماسنج، مرسی، امیر، سرما، مسیر، ریسمان، سمینار، ساده، دیر، زود، گرم، سرد، بلند، کوتاه، روشن، تاریک، سنگین، سبک، جوان، پیر، تازه، کهنه، نزدیک، دور، عمیق، کم عمق، پهن، باریک، شیرین، تلخ، شور، ترش، نرم، سخت، مرطوب، خشک، قوی، ضعیف، صاف، کج، راست، چپ، گران، ارزان، ثروتمند، فقیر، سالم، بیمار، شاد، غمگین، آرام، پر سر و صدا، خالی، پر، باز، بسته، روشنایی، تاریکی، زیبایی، زشتی، خوب، بد، مهربان، ظالم، دانا، نادان، عاقل، احمق، بخشنده، حریص، شجاع، ترسو، صبور، بی‌صبر، وفادار، خائن، متواضع، مغرور، پاک، ناپاک، صادق، دروغگو، فعال، تنبل، ماهر، بی‌تجربه، موفق، ناموفق، محبوب، منفور، شانس، بدشانسی، امید، ناامیدی، عشق، نفرت، دوستی، دشمنی، صلح، جنگ، آزادی، اسارت، عدالت، بی‌عدالتی، حقیقت، دروغ، زیبایی شناسی، هنر، علم، جهل، قدرت، ضعف، پول، فقر، سلامتی، بیماری، زندگی، مرگ، تولد، خاکسپاری، شادی، اندوه، خنده، گریه، صبح، ظهر، عصر، شب، دیروز، امروز، فردا، هفته، ماه، سال، قرن، بهار، تابستان، پاییز، زمستان، باران، برف، تگرگ، مه، ابر، باد، طوفان، زلزله، سیل، آتش‌سوزی، رعد، برق، رنگین کمان، ستاره، ماه، خورشید، کهکشان، سیاره، زمین، آسمان، افق، کوهستان، دشت، جنگل، بیابان، رودخانه، دریا، دریاچه، اقیانوس، جزیره، شبه جزیره، ساحل، موج، شن، سنگ، خاک، گل، گیاه، درخت، برگ، ریشه، ساقه، میوه، دانه، گلبرگ، خار، چمن، سبزه، کویر، واحه، چشمه، آبشار، غار، تپه، دره، گذرگاه، جاده، پل، تونل، ساختمان، خانه، ویلا، آپارتمان، برج، کلبه، انبار، اصطبل، مدرسه، دانشگاه، بیمارستان، درمانگاه، داروخانه، کتابخانه، موزه، سینما، تئاتر، استادیوم، ورزشگاه، پارک، باغ، میدان، خیابان، کوچه، بن بست، چهارراه، چراغ راهنما، پیاده رو، مغازه، فروشگاه، سوپرمارکت، بازارچه، کارخانه، شرکت، اداره، بانک، پست، ایستگاه، فرودگاه، بندر، ایستگاه قطار، پایانه اتوبوس، تاکسی ایستگاه، مترو، اتوبوس، تاکسی، ماشین، موتورسیکلت، دوچرخه، کامیون، قطار، هواپیما، کشتی، قایق، هلیکوپتر، موشک، فضاپیما، تلسکوپ، میکروسکوپ، کامپیوتر، لپ تاپ، تبلت، گوشی هوشمند، مانیتور، صفحه کلید، ماوس، چاپگر، اسکنر، مودم، روتر، سرور، نرم افزار، سخت افزار، اینترنت، وب، سایت، ایمیل، رمز عبور، کاربری، فایل، پوشه، دسکتاپ، نوار ابزار، مرورگر، جستجو، دانلود، آپلود، پشتیبان، بازی، ویدیو، موسیقی، تصویر، متن، سند، جدول، ارائه، برنامه، کدنویسی، الگوریتم، هوش مصنوعی، ربات، داده، اطلاعات، دانش، تجربه، مهارت، استعداد، خلاقیت، نوآوری، اختراع، کشف، پژوهش، آزمایش، نتیجه، تحلیل، گزارش، مقاله، کتاب، مجله، روزنامه، خبر، مصاحبه، گفتگو، بحث، مناظره، سخنرانی، درس، آموزش، یادگیری، فهمیدن، به خاطر سپردن، فراموش کردن، توجه، بی توجهی، تمرکز، حواس پرتی، برنامه ریزی، سازماندهی، مدیریت، رهبری، همکاری، رقابت، پیروزی، شکست، شروع، پایان، ادامه، توقف، افزایش، کاهش، تغییر، تحول، بهبود، خراب شدن، ساخت، تخریب، ورود، خروج، حرکت، سکون، پرواز، فرود، شنا، غرق شدن، دویدن، راه رفتن، نشستن، ایستادن، خوابیدن، بیدار شدن، خوردن، نوشیدن، پختن، دوختن، شستن، تمیز کردن، خرید، فروش، معامله، قرض دادن، قرض گرفتن، بدهی، پس انداز، سرمایه گذاری، سود، ضرر، درآمد، هزینه، بودجه، مالیات، بیمه، درمان، پیشگیری، واکسن، دارو، گیاه درمانی، ورزش، تغذیه، استراحت، مدیتیشن، یوگا، سلامتی روح، بهداشت، دهان، دندان، چشم، گوش، قلب، مغز، معده، کلیه، کبد، ریه، پوست، مو، استخوان، عضله، عصب، خون، رگ، سیستم ایمنی، هورمون، ژن، سلول، باکتری، ویروس، قارچ، انگل، آنتی بیوتیک، ضد عفونی، جراحی، بیهوشی، آزمایشگاه، اشعه ایکس، سونوگرافی، ام آر آی، سی تی اسکن، فشار خون، قند خون، کلسترول، تب، سرفه، عطسه، خستگی، درد، التهاب، حساسیت، آلرژی، سرطان، دیابت، فشار خون بالا، چاقی، لاغری، بی اشتهایی، پرخوری، استرس، اضطراب، افسردگی، اختلال خواب، میگرن، صرع، آسم، برونشیت، سرماخوردگی، آنفولانزا، کرونا، ایدز، هپاتیت، سل، مالاریا، تیفوس، وبا، طاعون، آبله، سرخک، اوریون، سیاه سرفه، دیفتری، کزاز، مننژیت، آنسفالیت، سکته مغزی، حمله قلبی، نارسایی کلیه، نارسایی کبد، پانکراتیت، آپاندیسیت، فتق، زخم معده، رفلاکس، یبوست، اسهال، هموروئید، واریس، آرتروز، روماتیسم، نقرس، پوکی استخوان، اسکولیوز، دیسک کمر، سیاتیک، تونل کارپال، پارکینسون، آلزایمر، ام اس، لوپوس، پسوریازیس، اگزما، آکنه، شپش، کک و مک، خال، زگیل، تبخال، زونا، قارچ پوستی، تکبر، فروتنی، بخشش، انتقام، شکرگزاری، شکایت، لجبازی، سازش، تفاهم، مدارا، خشم، هیجان، آرزومندی، ناامیدی، پشیمانی، توبه، اصرار، ترک، عادت، تمرین، ممارست، پشتکار، تنبلی، نوآفرینی، کهنه‌پرستی، تجدد، سنت‌گرایی، آزاداندیشی، تعصب، بی‌طرفی، جانب‌داری، انصاف، بی‌انصافی، شفقت، سنگدلی، نرمخویی، تندی، گشاده‌رویی، ترشرویی، خوش‌قولی، بدقولی، امانتداری، خیانت، درستکاری، نادرستی';
+    const MASTER_WORDS = [...new Set(RAW_WORDS_STR.split('، ').map(w => w.trim()).filter(w => w.length > 0))];
+
+    // توابع کمکی
+    function mulberry32(seed) { return function() { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; } }
+    function shuffleArr(arr, rng) { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; }
+    function canMakeWord(letters, word) {
+        const lettersCopy = [...letters];
+        for (let ch of word) {
+            const idx = lettersCopy.indexOf(ch);
+            if (idx === -1) return false;
+            lettersCopy.splice(idx, 1);
+        }
+        return true;
+    }
+
+    // مدیریت صدا
+    class SoundManager {
+        constructor() { this.ctx = null; this.ok = false; }
+        init() { if (this.ok) return; try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); this.ok = true; } catch (e) {} }
+        bingo() {
+            if (!this.ctx) return;
+            const n = this.ctx.currentTime;
+            const o1 = this.ctx.createOscillator(), g1 = this.ctx.createGain();
+            o1.type = 'sine'; o1.frequency.setValueAtTime(880, n);
+            g1.gain.setValueAtTime(.3, n); g1.gain.exponentialRampToValueAtTime(.001, n + .12);
+            o1.connect(g1).connect(this.ctx.destination); o1.start(n); o1.stop(n + .12);
+            const o2 = this.ctx.createOscillator(), g2 = this.ctx.createGain();
+            o2.type = 'sine'; o2.frequency.setValueAtTime(1100, n + .08);
+            g2.gain.setValueAtTime(.3, n + .08); g2.gain.exponentialRampToValueAtTime(.001, n + .22);
+            o2.connect(g2).connect(this.ctx.destination); o2.start(n + .08); o2.stop(n + .22);
+        }
+        applause() {
+            if (!this.ctx) return;
+            const n = this.ctx.currentTime;
+            const dur = .8, bs = Math.floor(this.ctx.sampleRate * dur), buf = this.ctx.createBuffer(1, bs, this.ctx.sampleRate), d = buf.getChannelData(0);
+            for (let i = 0; i < bs; i++) d[i] = (Math.random() * 2 - 1) * .15;
+            const ns = this.ctx.createBufferSource(); ns.buffer = buf;
+            const ng = this.ctx.createGain(); ng.gain.setValueAtTime(.25, n); ng.gain.exponentialRampToValueAtTime(.001, n + dur);
+            ns.connect(ng).connect(this.ctx.destination); ns.start(n); ns.stop(n + dur);
+            [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+                const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+                o.type = 'sine'; o.frequency.setValueAtTime(f, n);
+                const t = n + i * .08;
+                g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.15, t + .02); g.gain.exponentialRampToValueAtTime(.001, t + .4);
+                o.connect(g).connect(this.ctx.destination); o.start(t); o.stop(t + .4);
+            });
+        }
+    }
+
+    // کلاس اصلی بازی
+    class WordMasterGame {
+        constructor() {
+            this.level = 0;
+            this.coins = 50;
+            this.saveOn = true;
+            this.ld = null;
+            this.curLetters = [];
+            this.foundMain = new Set();
+            this.foundExtra = new Set();
+            this.revCells = [];
+            this.selNodes = [];
+            this.dragging = false;
+            this.touchPos = null;
+            this.nodePos = [];
+            this.sound = new SoundManager();
+            this.ss = document.getElementById('start-screen');
+            this.gs = document.getElementById('game-screen');
+            this.wm = document.getElementById('win-modal');
+            this.sm = document.getElementById('settings-modal');
+            this.wc = document.getElementById('wheel-container');
+            this.cv = document.getElementById('wheel-canvas');
+            this.ctx = null;
+            this.dpr = 1;
+            this.pv = document.getElementById('preview-area');
+            this.gd = document.getElementById('word-grid');
+            this.tc = document.getElementById('toast-container');
+            this.load();
+            this.bind();
+            this.updateStart();
+            this.generateAdButtons();
+        }
+
+        generateAdButtons() {
+            const container = document.getElementById('ad-buttons');
+            const amounts = [10, 20, 30, 40, 50];
+            amounts.forEach(amt => {
+                const btn = document.createElement('button');
+                btn.className = 'ad-btn';
+                btn.textContent = `${amt} 🪙`;
+                btn.onclick = () => this.showRewardedAd(amt);
+                container.appendChild(btn);
+            });
+        }
+
+        // نمایش تبلیغ پاداش‌ده تپسل
+        showRewardedAd(amount) {
+            if (!tapsellReady) {
+                if (confirm(`⚠️ SDK تپسل در دسترس نیست. شبیه‌سازی تبلیغ و دریافت ${amount} سکه؟`)) {
+                    this.addCoins(amount);
+                    this.toast(`🎉 ${amount} سکه دریافت کردید! (شبیه‌سازی)`);
+                    this.updateStart();
+                }
+                return;
+            }
+            this.toast('⏳ در حال بارگذاری تبلیغ...');
+            if (typeof TapsellPlus !== 'undefined' && TapsellPlus.requestRewardedVideo) {
+                TapsellPlus.requestRewardedVideo(TAPSELL_ZONE_ID, (response) => {
+                    TapsellPlus.showRewardedVideo(response.responseId, {
+                        onOpened: () => console.log('تبلیغ باز شد'),
+                        onCompleted: () => console.log('تبلیغ کامل دیده شد'),
+                        onRewarded: () => {
+                            this.addCoins(amount);
+                            this.toast(`🎉 ${amount} سکه دریافت کردید!`);
+                            this.updateStart();
+                        },
+                        onClosed: () => console.log('تبلیغ بسته شد'),
+                        onError: (err) => {
+                            console.error('خطا در نمایش تبلیغ:', err);
+                            this.toast('❌ خطا در پخش تبلیغ، بعداً تلاش کنید.');
+                        }
+                    });
+                }, (err) => {
+                    console.error('خطا در درخواست تبلیغ:', err);
+                    this.toast('❌ خطا در بارگذاری تبلیغ.');
+                });
+            } else if (typeof Tapsell !== 'undefined' && Tapsell.showRewardedVideo) {
+                Tapsell.requestRewardedVideo(TAPSELL_ZONE_ID, (zoneId) => {
+                    Tapsell.showRewardedVideo(zoneId, (finished) => {
+                        if (finished) {
+                            this.addCoins(amount);
+                            this.toast(`🎉 ${amount} سکه دریافت کردید!`);
+                            this.updateStart();
+                        } else {
+                            this.toast('❌ تبلیغ کامل دیده نشد.');
+                        }
+                    });
+                }, (err) => {
+                    console.error(err);
+                    this.toast('❌ خطا در بارگذاری تبلیغ.');
+                });
+            } else {
+                this.toast('⚠️ SDK تپسل به درستی تنظیم نشده است.');
+            }
+        }
+
+        load() {
+            try {
+                const l = localStorage.getItem('wm_level'), c = localStorage.getItem('wm_coins'), s = localStorage.getItem('wm_save');
+                if (l !== null) this.level = parseInt(l) || 0;
+                if (c !== null) this.coins = parseInt(c) || 50;
+                if (s !== null) this.saveOn = s === 'true';
+            } catch (e) { }
+        }
+        save() {
+            if (!this.saveOn) return;
+            try { localStorage.setItem('wm_level', this.level); localStorage.setItem('wm_coins', this.coins); localStorage.setItem('wm_save', this.saveOn); } catch (e) { }
+            this.saveGameState();
+        }
+        saveGameState() {
+            if (!this.ld || !this.saveOn) return;
+            const state = {
+                level: this.level,
+                letters: this.curLetters,
+                mainWords: this.ld.mainWords,
+                extraWords: this.ld.extraWords,
+                foundMainArr: [...this.foundMain],
+                foundExtraArr: [...this.foundExtra],
+                revCellsArr: this.revCells.map(s => [...s])
+            };
+            localStorage.setItem('wm_current_state', JSON.stringify(state));
+        }
+        loadGameState() {
+            const raw = localStorage.getItem('wm_current_state');
+            if (!raw) return false;
+            try {
+                const st = JSON.parse(raw);
+                if (st.level === this.level && st.mainWords && st.extraWords) {
+                    this.curLetters = st.letters;
+                    this.ld = { mainWords: st.mainWords, extraWords: st.extraWords, letters: st.letters };
+                    this.foundMain = new Set(st.foundMainArr);
+                    this.foundExtra = new Set(st.foundExtraArr);
+                    this.revCells = st.revCellsArr.map(arr => new Set(arr));
+
+                    // 🔧 رفع باگ مرحله و سکه در هدر بازی
+                    document.getElementById('game-level').textContent = 'مرحله ' + (this.level + 1);
+                    this.updateCoins();
+
+                    this.renderGrid();
+                    this.renderWheel();
+                    this.updatePreview();
+                    return true;
+                }
+            } catch (e) { }
+            return false;
+        }
+        clearGameState() { localStorage.removeItem('wm_current_state'); }
+
+        bind() {
+            this.wc.addEventListener('touchstart', e => this.dragStart(e), { passive: false });
+            document.addEventListener('touchmove', e => this.dragMove(e), { passive: false });
+            document.addEventListener('touchend', e => this.dragEnd(e));
+            this.wc.addEventListener('mousedown', e => this.dragStart(e));
+            document.addEventListener('mousemove', e => this.dragMove(e));
+            document.addEventListener('mouseup', e => this.dragEnd(e));
+            document.getElementById('toggle-save').addEventListener('change', e => { this.saveOn = e.target.checked; if (this.saveOn) this.save(); });
+            let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (this.gs.style.display !== 'none') this.renderWheel(); }, 150); });
+        }
+
+        startGame() { this.sound.init(); this.ss.style.display = 'none'; this.gs.style.display = 'flex'; this.loadLevel(); }
+        goHome() { this.save(); this.gs.style.display = 'none'; this.ss.style.display = 'flex'; this.updateStart(); }
+        updateStart() { document.getElementById('start-level').textContent = this.level + 1; document.getElementById('start-coins').textContent = this.coins; document.getElementById('toggle-save').checked = this.saveOn; }
+        updateCoins() { const g = document.getElementById('game-coins'); if (g) g.textContent = this.coins; const s = document.getElementById('start-coins'); if (s) s.textContent = this.coins; this.save(); }
+
+        genLevel(lv) {
+            const seed = lv * 2654435761 + 1013904223; const rng = mulberry32(seed);
+            const progress = Math.min(lv / 200, 1);
+            const maxWordLen = Math.min(8, 4 + Math.floor(progress * 5));
+            const minWordLen = Math.max(3, 3 + Math.floor(lv / 60));
+            const targetMainCount = Math.min(4, 2 + Math.floor(lv / 35));
+            const maxTotalLetters = Math.min(14, 6 + Math.floor(progress * 8));
+            let cands = MASTER_WORDS.filter(w => {
+                const len = [...w].length;
+                return len >= minWordLen && len <= maxWordLen;
+            });
+            if (cands.length < 20) cands = MASTER_WORDS.filter(w => [...w].length >= 3);
+            cands = [...cands];
+            shuffleArr(cands, rng);
+            for (let attempt = 0; attempt < 100; attempt++) {
+                const mainWords = [];
+                let letters = [];
+                let w1 = cands[attempt % cands.length];
+                mainWords.push(w1);
+                for (let ch of [...w1]) letters.push(ch);
+                for (let i = 0; i < cands.length && mainWords.length < targetMainCount; i++) {
+                    const w = cands[(attempt + i) % cands.length];
+                    if (mainWords.includes(w)) continue;
+                    const tempLetters = [...letters];
+                    for (let ch of [...w]) tempLetters.push(ch);
+                    if (tempLetters.length > maxTotalLetters) continue;
+                    mainWords.push(w);
+                    for (let ch of [...w]) letters.push(ch);
+                }
+                if (mainWords.length < 2) continue;
+                shuffleArr(letters, rng);
+                const extraWords = [];
+                for (let i = 0; i < cands.length && extraWords.length < 5; i++) {
+                    const w = cands[(attempt * 7 + i) % cands.length];
+                    if (mainWords.includes(w)) continue;
+                    if (extraWords.includes(w)) continue;
+                    if (canMakeWord(letters, w)) {
+                        extraWords.push(w);
+                    }
+                }
+                return { mainWords, extraWords, letters };
+            }
+            const fallbackMain = ['آتش', 'شتر'];
+            let fallbackLetters = [];
+            for (let w of fallbackMain) for (let ch of [...w]) fallbackLetters.push(ch);
+            shuffleArr(fallbackLetters, mulberry32(seed));
+            return { mainWords: fallbackMain, extraWords: ['ترس'], letters: fallbackLetters };
+        }
+
+        loadLevel() {
+            if (this.loadGameState()) return;
+            this.ld = this.genLevel(this.level);
+            this.curLetters = [...this.ld.letters];
+            this.foundMain = new Set(); this.foundExtra = new Set();
+            this.revCells = this.ld.mainWords.map(() => new Set());
+            this.selNodes = []; this.dragging = false;
+            document.getElementById('game-level').textContent = 'مرحله ' + (this.level + 1);
+            this.updateCoins(); this.renderGrid(); this.renderWheel(); this.updatePreview();
+            this.saveGameState();
+        }
+
+        renderGrid() {
+            this.gd.innerHTML = '';
+            const maxLen = Math.max(...this.ld.mainWords.map(w => [...w].length));
+            const cw = this.gd.clientWidth || 300;
+            const cs = Math.min(46, Math.floor((cw - 20) / maxLen) - 2);
+            this.ld.mainWords.forEach((word, wi) => {
+                const row = document.createElement('div'); row.className = 'word-row';
+                const chars = [...word];
+                chars.forEach((ch, ci) => {
+                    const cell = document.createElement('div'); cell.className = 'word-cell';
+                    cell.style.width = cs + 'px'; cell.style.height = cs + 'px'; cell.style.fontSize = Math.max(12, cs * .45) + 'px';
+                    if (this.foundMain.has(wi)) { cell.classList.add('found'); cell.textContent = ch; }
+                    else if (this.revCells[wi]?.has(ci)) { cell.classList.add('revealed'); cell.textContent = ch; }
+                    row.appendChild(cell);
+                });
+                this.gd.appendChild(row);
+            });
+        }
+
+        renderWheel() {
+            this.wc.querySelectorAll('.letter-node').forEach(n => n.remove());
+            const letters = this.curLetters, N = letters.length; if (!N) return;
+            const ws = this.wc.clientWidth || parseInt(getComputedStyle(document.documentElement).getPropertyValue('--wheel'));
+            const ns = Math.min(62, Math.max(44, Math.floor(ws / (Math.min(N, 10) * .6))));
+            const cx = ws / 2, cy = ws / 2, r = (ws - ns) / 2 - 8;
+            this.nodePos = [];
+            letters.forEach((lt, i) => {
+                const ang = (2 * Math.PI * i / N) - Math.PI / 2;
+                const x = cx + r * Math.cos(ang), y = cy + r * Math.sin(ang);
+                const nd = document.createElement('div'); nd.className = 'letter-node'; nd.textContent = lt;
+                nd.style.width = ns + 'px'; nd.style.height = ns + 'px'; nd.style.lineHeight = ns + 'px';
+                nd.style.fontSize = Math.max(16, ns * .42) + 'px';
+                nd.style.left = (x - ns / 2) + 'px'; nd.style.top = (y - ns / 2) + 'px';
+                this.wc.appendChild(nd); this.nodePos.push({ x, y, el: nd });
+            });
+            this.dpr = window.devicePixelRatio || 1;
+            this.cv.width = ws * this.dpr; this.cv.height = ws * this.dpr;
+            this.cv.style.width = ws + 'px'; this.cv.style.height = ws + 'px';
+            this.ctx = this.cv.getContext('2d'); this.ctx.scale(this.dpr, this.dpr);
+        }
+
+        tpos(e) { const r = this.wc.getBoundingClientRect(); const t = e.touches ? e.touches[0] : e; return { x: t.clientX - r.left, y: t.clientY - r.top }; }
+        hitTest(x, y) { const hr = 38; for (let i = 0; i < this.nodePos.length; i++) { const p = this.nodePos[i], dx = x - p.x, dy = y - p.y; if (dx * dx + dy * dy <= hr * hr) return i; } return -1; }
+
+        dragStart(e) {
+            if (this.gs.style.display === 'none') return;
+            const p = this.tpos(e), hi = this.hitTest(p.x, p.y);
+            if (hi === -1) return;
+            this.sound.init(); e.preventDefault();
+            this.dragging = true; this.selNodes = [hi]; this.touchPos = p;
+            this.updNodes(); this.updatePreview(); this.drawLines();
+        }
+        dragMove(e) { if (!this.dragging) return; e.preventDefault(); const p = this.tpos(e); this.touchPos = p; const hi = this.hitTest(p.x, p.y); if (hi !== -1) this.trySel(hi); this.drawLines(); }
+        dragEnd(e) { if (!this.dragging) return; this.dragging = false; this.touchPos = null; if (this.selNodes.length > 0) this.submitWord(); this.selNodes = []; this.updNodes(); this.updatePreview(); this.drawLines(); }
+        trySel(i) {
+            const last = this.selNodes[this.selNodes.length - 1]; if (i === last) return;
+            if (this.selNodes.length >= 2 && i === this.selNodes[this.selNodes.length - 2]) { this.selNodes.pop(); this.updNodes(); this.updatePreview(); return; }
+            this.selNodes.push(i); this.updNodes(); this.updatePreview();
+        }
+        drawLines() {
+            const c = this.ctx; if (!c) return; const ws = this.wc.clientWidth; c.clearRect(0, 0, ws, ws);
+            if (!this.selNodes.length) return;
+            c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = 'rgba(245,158,11,.25)'; c.lineWidth = 14; c.beginPath();
+            const f = this.nodePos[this.selNodes[0]]; c.moveTo(f.x, f.y);
+            for (let i = 1; i < this.selNodes.length; i++) { const p = this.nodePos[this.selNodes[i]]; c.lineTo(p.x, p.y); }
+            if (this.touchPos) c.lineTo(this.touchPos.x, this.touchPos.y); c.stroke();
+            c.strokeStyle = '#f59e0b'; c.lineWidth = 4; c.beginPath(); c.moveTo(f.x, f.y);
+            for (let i = 1; i < this.selNodes.length; i++) { const p = this.nodePos[this.selNodes[i]]; c.lineTo(p.x, p.y); }
+            if (this.touchPos) c.lineTo(this.touchPos.x, this.touchPos.y); c.stroke();
+        }
+        updatePreview() { this.pv.textContent = this.selNodes.map(i => this.curLetters[i]).join(''); }
+        updNodes() { this.nodePos.forEach((p, i) => { p.el.classList.toggle('selected', this.selNodes.includes(i)); }); }
+
+        submitWord() {
+            const word = this.selNodes.map(i => this.curLetters[i]).join('');
+            if (word.length < 2) return;
+            const mi = this.ld.mainWords.indexOf(word);
+            if (mi !== -1 && !this.foundMain.has(mi)) {
+                this.foundMain.add(mi); [...word].forEach((_, ci) => this.revCells[mi].add(ci));
+                this.addCoins(10); this.sound.bingo(); this.toast('✅ ' + word + ' + 10 سکه'); this.renderGrid(); this.checkWin(); this.saveGameState(); return;
+            }
+            const ei = this.ld.extraWords.indexOf(word);
+            if (ei !== -1 && !this.foundExtra.has(ei)) {
+                this.foundExtra.add(ei); this.addCoins(1); this.sound.bingo(); this.toast('✨ ' + word + ' + 1 سکه'); this.saveGameState(); return;
+            }
+            if (mi !== -1 || ei !== -1) { this.toast('این کلمه قبلاً پیدا شده!'); return; }
+            this.toast('❌ کلمه نادرست!'); this.pv.classList.add('shake'); setTimeout(() => this.pv.classList.remove('shake'), 300);
+        }
+
+        checkWin() { if (this.foundMain.size === this.ld.mainWords.length) { this.addCoins(20); this.sound.applause(); setTimeout(() => this.wm.style.display = 'flex', 600); this.clearGameState(); } }
+        nextLevel() { this.level++; this.save(); this.wm.style.display = 'none'; this.clearGameState(); this.loadLevel(); }
+
+        useHint() {
+            if (this.coins < 30) { this.toast('سکه کافی نیست! 😕'); return; }
+            const uf = [];
+            for (let wi = 0; wi < this.ld.mainWords.length; wi++) {
+                if (this.foundMain.has(wi)) continue;
+                const ch = [...this.ld.mainWords[wi]]; ch.forEach((c, ci) => { if (!this.revCells[wi].has(ci)) uf.push({ wi, ci, ch: c }); });
+            }
+            if (!uf.length) { this.toast('همه حروف نمایش داده شده!'); return; }
+            this.addCoins(-30);
+            const pk = uf[Math.floor(Math.random() * uf.length)];
+            this.revCells[pk.wi].add(pk.ci);
+            if ([...this.ld.mainWords[pk.wi]].every((_, ci) => this.revCells[pk.wi].has(ci))) {
+                this.foundMain.add(pk.wi); this.addCoins(10); this.sound.bingo(); this.toast('✅ ' + this.ld.mainWords[pk.wi] + ' + 10 سکه');
+            } else {
+                this.toast('💡 حرف «' + pk.ch + '» نمایش داده شد');
+            }
+            this.renderGrid(); this.checkWin(); this.saveGameState();
+        }
+
+        shuffleLetters() {
+            const l = [...this.curLetters];
+            for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; }
+            this.curLetters = l; this.selNodes = []; this.renderWheel(); this.updatePreview(); this.toast('🔄 جابجایی انجام شد'); this.saveGameState();
+        }
+
+        addCoins(n) {
+            this.coins = Math.max(0, this.coins + n); this.updateCoins(); this.save();
+            const el = document.getElementById('game-coins'); if (el) { el.parentElement.classList.add('coin-bump'); setTimeout(() => el.parentElement.classList.remove('coin-bump'), 300); }
+        }
+
+        toast(msg) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; this.tc.appendChild(t); setTimeout(() => { if (t.parentNode) t.remove(); }, 1500); }
+
+        showSettings() { this.sm.style.display = 'flex'; document.getElementById('toggle-save').checked = this.saveOn; }
+        hideSettings() { this.sm.style.display = 'none'; }
+        resetData() {
+            if (confirm('آیا مطمئن هستید؟ تمام پیشرفت شما پاک خواهد شد.')) {
+                localStorage.clear(); this.level = 0; this.coins = 50; this.saveOn = true; this.clearGameState(); this.save(); location.reload();
+            }
+        }
+        exitGame() { try { window.close(); } catch (e) { } setTimeout(() => { alert('برای خروج، لطفاً مرورگر را ببندید.'); }, 200); }
+    }
+
+    let game;
+    document.addEventListener('DOMContentLoaded', () => { game = new WordMasterGame(); });
+</script>
+</body>
+</html>
